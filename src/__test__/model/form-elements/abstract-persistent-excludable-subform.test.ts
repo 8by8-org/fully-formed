@@ -7,7 +7,7 @@ import {
 } from '../../../model';
 
 describe('AbstractPersistentExcludableSubForm', () => {
-  afterEach(clearAllPersistentFormElements);
+  afterEach(() => clearAllPersistentFormElements());
 
   test(`If its state has not yet been stored in session storage, its exclude 
   property becomes exclude by default.`, () => {

@@ -2,8 +2,12 @@ import {
   AbstractExcludableSubForm,
   type AbstractExcludableSubFormConstructorParams,
 } from './abstract-excludable-subform';
-import { createPersistenceKey } from '../../utils';
+import {
+  createPersistenceKey,
+  SessionStoragePersistenceAdapter,
+} from '../../utils';
 import type { FormMembers } from '../types';
+import { PersistenceAdapter } from '../../shared';
 
 type AbstractPersistentExcludableSubFormConstructorParams<
   T extends string,
@@ -11,6 +15,7 @@ type AbstractPersistentExcludableSubFormConstructorParams<
   U extends boolean,
 > = AbstractExcludableSubFormConstructorParams<T, S, U> & {
   key: string;
+  persistenceAdapter?: PersistenceAdapter;
 };
 
 export class AbstractPersistentExcludableSubForm<
@@ -21,6 +26,8 @@ export class AbstractPersistentExcludableSubForm<
   public constructor(
     params: AbstractPersistentExcludableSubFormConstructorParams<T, S, U>,
   ) {
+    const adapter =
+      params.persistenceAdapter ?? new SessionStoragePersistenceAdapter();
     let excludeByDefault = params.excludeByDefault;
 
     const key = createPersistenceKey(params.key);
@@ -30,7 +37,7 @@ export class AbstractPersistentExcludableSubForm<
       accessed client-side, i.e. not during server-side rendering.
     */
     if (typeof window !== 'undefined') {
-      const storedState = sessionStorage.getItem(key);
+      const storedState = adapter.get(key);
 
       if (storedState !== null) {
         const parsedState = JSON.parse(storedState);
@@ -55,7 +62,7 @@ export class AbstractPersistentExcludableSubForm<
           exclude,
         });
 
-        sessionStorage.setItem(key, stringifiedState);
+        adapter.set(key, stringifiedState);
       }
     });
   }

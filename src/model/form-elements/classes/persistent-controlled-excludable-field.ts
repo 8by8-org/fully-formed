@@ -2,8 +2,12 @@ import {
   ControlledExcludableField,
   type ControlledExcludableFieldConstructorParams,
 } from './controlled-excludable-field';
-import { createPersistenceKey } from '../../utils';
+import {
+  createPersistenceKey,
+  SessionStoragePersistenceAdapter,
+} from '../../utils';
 import type { Stateful } from '../../shared';
+import { PersistenceAdapter } from '../../shared';
 
 type PersistentControlledExcludableFieldConstructorParams<
   T extends string,
@@ -12,6 +16,7 @@ type PersistentControlledExcludableFieldConstructorParams<
   V extends boolean,
 > = ControlledExcludableFieldConstructorParams<T, S, U, V> & {
   key: string;
+  persistenceAdapter?: PersistenceAdapter;
 };
 
 export class PersistentControlledExcludableField<
@@ -23,11 +28,13 @@ export class PersistentControlledExcludableField<
   public constructor(
     params: PersistentControlledExcludableFieldConstructorParams<T, S, U, V>,
   ) {
+    const adapter =
+      params.persistenceAdapter ?? new SessionStoragePersistenceAdapter();
     let initFn = params.initFn;
     const key = createPersistenceKey(params.key);
 
     if (typeof window !== 'undefined') {
-      const storedState = sessionStorage.getItem(key);
+      const storedState = adapter.get(key);
 
       if (storedState !== null) {
         const parsedState = JSON.parse(storedState);
@@ -50,7 +57,7 @@ export class PersistentControlledExcludableField<
       /* istanbul ignore else -- @preserve */
       if (didPropertyChange('value') || didPropertyChange('exclude')) {
         const stringifiedState = JSON.stringify({ value, exclude });
-        sessionStorage.setItem(key, stringifiedState);
+        adapter.set(key, stringifiedState);
       }
     });
   }

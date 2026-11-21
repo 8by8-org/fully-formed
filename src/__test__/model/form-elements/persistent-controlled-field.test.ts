@@ -7,7 +7,7 @@ import {
 } from '../../../model';
 
 describe('PersistentControlledField', () => {
-  afterEach(clearAllPersistentFormElements);
+  afterEach(() => clearAllPersistentFormElements());
 
   test(`If its state has not yet been stored in session storage, its value 
   property is set to the result of the initFn.`, () => {

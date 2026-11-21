@@ -2,8 +2,12 @@ import {
   ControlledField,
   type ControlledFieldConstructorParams,
 } from './controlled-field';
-import { createPersistenceKey } from '../../utils';
+import {
+  createPersistenceKey,
+  SessionStoragePersistenceAdapter,
+} from '../../utils';
 import type { Stateful } from '../../shared';
+import { PersistenceAdapter } from '../../shared';
 
 type PersistentControlledFieldConstructorParams<
   T extends string,
@@ -12,6 +16,7 @@ type PersistentControlledFieldConstructorParams<
   V extends boolean,
 > = ControlledFieldConstructorParams<T, S, U, V> & {
   key: string;
+  persistenceAdapter?: PersistenceAdapter;
 };
 
 export class PersistentControlledField<
@@ -23,6 +28,8 @@ export class PersistentControlledField<
   public constructor(
     params: PersistentControlledFieldConstructorParams<T, S, U, V>,
   ) {
+    const adapter =
+      params.persistenceAdapter ?? new SessionStoragePersistenceAdapter();
     let initFn = params.initFn;
     const key = createPersistenceKey(params.key);
 
@@ -31,7 +38,7 @@ export class PersistentControlledField<
       accessed client-side, i.e. not during server-side rendering.
     */
     if (typeof window !== 'undefined') {
-      const storedState = sessionStorage.getItem(key);
+      const storedState = adapter.get(key);
 
       if (storedState !== null) {
         const parsedState = JSON.parse(storedState);
@@ -55,7 +62,7 @@ export class PersistentControlledField<
       /* istanbul ignore else -- @preserve */
       if (didPropertyChange('value')) {
         const stringifiedState = JSON.stringify({ value });
-        sessionStorage.setItem(key, stringifiedState);
+        adapter.set(key, stringifiedState);
       }
     });
   }
