@@ -5,9 +5,68 @@ import {
   Field,
   PersistentControlledField,
 } from '../../../model';
+import { FakePersistenceAdapter } from '../../../test-utils';
 
 describe('PersistentControlledField', () => {
   afterEach(() => clearAllPersistentFormElements());
+
+  test(`If a custom persistence adapter is provided, its value property is
+  set to the value read from the adapter.`, () => {
+    const adapter = new FakePersistenceAdapter();
+    const key = 'firstInitial';
+
+    adapter.set(createPersistenceKey(key), JSON.stringify({ value: 'X' }));
+
+    const controller = new Field({
+      name: 'firstName',
+      defaultValue: 'John',
+    });
+
+    const field = new PersistentControlledField({
+      name: 'firstInitial',
+      key,
+      controller,
+      persistenceAdapter: adapter,
+      initFn: (controllerState): string => {
+        return controllerState.value ? controllerState.value[0] : '';
+      },
+      controlFn: (controllerState): string => {
+        return controllerState.value ? controllerState.value[0] : '';
+      },
+    });
+
+    expect(field.state.value).toBe('X');
+  });
+
+  test(`If a custom persistence adapter is provided, the value in the adapter
+  is updated when its value property is updated, and session storage is not
+  used.`, () => {
+    const adapter = new FakePersistenceAdapter();
+    const key = 'firstInitial';
+
+    const controller = new Field({
+      name: 'firstName',
+      defaultValue: 'John',
+    });
+
+    new PersistentControlledField({
+      name: 'firstInitial',
+      key,
+      controller,
+      persistenceAdapter: adapter,
+      initFn: (controllerState): string => {
+        return controllerState.value ? controllerState.value[0] : '';
+      },
+      controlFn: (controllerState): string => {
+        return controllerState.value ? controllerState.value[0] : '';
+      },
+    });
+
+    controller.setValue('Xavier');
+
+    expect(JSON.parse(adapter.get(createPersistenceKey(key))!).value).toBe('X');
+    expect(sessionStorage.getItem(createPersistenceKey(key))).toBeNull();
+  });
 
   test(`If its state has not yet been stored in session storage, its value 
   property is set to the result of the initFn.`, () => {
