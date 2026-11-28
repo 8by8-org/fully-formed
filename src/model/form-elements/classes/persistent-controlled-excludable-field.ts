@@ -33,13 +33,11 @@ export class PersistentControlledExcludableField<
     let initFn = params.initFn;
     const key = createPersistenceKey(params.key);
 
-    if (typeof window !== 'undefined') {
-      const storedState = adapter.get(key);
+    const storedState = adapter.get(key);
 
-      if (storedState !== null) {
-        const parsedState = JSON.parse(storedState);
-        initFn = (): { value: S; exclude: boolean } => parsedState;
-      }
+    if (storedState !== null) {
+      const parsedState = JSON.parse(storedState);
+      initFn = (): { value: S; exclude: boolean } => parsedState;
     }
 
     super({

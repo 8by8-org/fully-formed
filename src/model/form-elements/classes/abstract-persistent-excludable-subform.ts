@@ -32,17 +32,11 @@ export class AbstractPersistentExcludableSubForm<
 
     const key = createPersistenceKey(params.key);
 
-    /* 
-      check if window is undefined to ensure that sessionStorage is only 
-      accessed client-side, i.e. not during server-side rendering.
-    */
-    if (typeof window !== 'undefined') {
-      const storedState = adapter.get(key);
+    const storedState = adapter.get(key);
 
-      if (storedState !== null) {
-        const parsedState = JSON.parse(storedState);
-        excludeByDefault = parsedState.exclude;
-      }
+    if (storedState !== null) {
+      const parsedState = JSON.parse(storedState);
+      excludeByDefault = parsedState.exclude;
     }
 
     super({

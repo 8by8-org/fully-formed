@@ -3,6 +3,7 @@ import {
   clearAllPersistentFormElements,
   createPersistenceKey,
 } from '../../../../model';
+import { FakePersistenceAdapter } from '../../../../test-utils';
 
 describe('clearAllPersistentFormElements', () => {
   test(`It clears the values of all persistent form elements from session 
@@ -42,5 +43,19 @@ describe('clearAllPersistentFormElements', () => {
     for (const [key, value] of keyValuePairs) {
       expect(sessionStorage.getItem(key)).toBe(value);
     }
+  });
+
+  test('It clears only persistent form element keys from a custom persistence adapter.', () => {
+    const adapter = new FakePersistenceAdapter();
+
+    adapter.set(createPersistenceKey('a'), '');
+    adapter.set(createPersistenceKey('b'), '');
+    adapter.set('other', 'keep me');
+
+    clearAllPersistentFormElements(adapter);
+
+    expect(adapter.get(createPersistenceKey('a'))).toBeNull();
+    expect(adapter.get(createPersistenceKey('b'))).toBeNull();
+    expect(adapter.get('other')).toBe('keep me');
   });
 });

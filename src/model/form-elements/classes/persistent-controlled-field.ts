@@ -33,18 +33,12 @@ export class PersistentControlledField<
     let initFn = params.initFn;
     const key = createPersistenceKey(params.key);
 
-    /* 
-      check if window is undefined to ensure that sessionStorage is only 
-      accessed client-side, i.e. not during server-side rendering.
-    */
-    if (typeof window !== 'undefined') {
-      const storedState = adapter.get(key);
+    const storedState = adapter.get(key);
 
-      if (storedState !== null) {
-        const parsedState = JSON.parse(storedState);
-        const storedValue = parsedState.value as S;
-        initFn = (): S => storedValue;
-      }
+    if (storedState !== null) {
+      const parsedState = JSON.parse(storedState);
+      const storedValue = parsedState.value as S;
+      initFn = (): S => storedValue;
     }
 
     super({

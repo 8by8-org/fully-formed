@@ -32,14 +32,12 @@ export class PersistentExcludableField<
 
     const key = createPersistenceKey(params.key);
 
-    if (typeof window !== 'undefined') {
-      const storedState = adapter.get(key);
+    const storedState = adapter.get(key);
 
-      if (storedState !== null) {
-        const parsedState = JSON.parse(storedState);
-        defaultValue = parsedState.value;
-        excludeByDefault = parsedState.exclude;
-      }
+    if (storedState !== null) {
+      const parsedState = JSON.parse(storedState);
+      defaultValue = parsedState.value;
+      excludeByDefault = parsedState.exclude;
     }
 
     super({

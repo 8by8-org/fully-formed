@@ -23,13 +23,11 @@ export class PersistentField<
     let defaultValue = params.defaultValue;
     const key = createPersistenceKey(params.key);
 
-    if (typeof window !== 'undefined') {
-      const storedState = adapter.get(key);
+    const storedState = adapter.get(key);
 
-      if (storedState !== null) {
-        const parsedState = JSON.parse(storedState);
-        defaultValue = parsedState.value;
-      }
+    if (storedState !== null) {
+      const parsedState = JSON.parse(storedState);
+      defaultValue = parsedState.value;
     }
 
     super({
