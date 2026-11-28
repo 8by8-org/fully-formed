@@ -3,6 +3,7 @@ import {
   createPersistenceKey,
   clearPersistentFormElementsByKey,
 } from '../../../../model';
+import { FakePersistenceAdapter } from '../../../../test-utils';
 
 describe('clearPersistentFormElementsByKey', () => {
   test('It clears only the keys it receives.', () => {
@@ -51,5 +52,21 @@ describe('clearPersistentFormElementsByKey', () => {
       expect(sessionStorage.getItem(key)).not.toBeNull();
       sessionStorage.removeItem(key);
     }
+  });
+
+  test('It clears only the keys it receives from a custom persistence adapter.', () => {
+    const adapter = new FakePersistenceAdapter();
+
+    adapter.set(createPersistenceKey('a'), '');
+    adapter.set(createPersistenceKey('b'), '');
+    sessionStorage.setItem(createPersistenceKey('a'), 'untouched');
+
+    clearPersistentFormElementsByKey(['a'], adapter);
+
+    expect(adapter.get(createPersistenceKey('a'))).toBeNull();
+    expect(adapter.get(createPersistenceKey('b'))).not.toBeNull();
+    expect(sessionStorage.getItem(createPersistenceKey('a'))).toBe('untouched');
+
+    sessionStorage.removeItem(createPersistenceKey('a'));
   });
 });

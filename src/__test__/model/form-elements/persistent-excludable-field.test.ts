@@ -4,9 +4,56 @@ import {
   createPersistenceKey,
   PersistentExcludableField,
 } from '../../../model';
+import { FakePersistenceAdapter } from '../../../test-utils';
 
 describe('PersistentExcludableField', () => {
-  afterEach(clearAllPersistentFormElements);
+  afterEach(() => clearAllPersistentFormElements());
+
+  test(`If a custom persistence adapter is provided, its value and exclude
+  properties are set to the values read from the adapter.`, () => {
+    const adapter = new FakePersistenceAdapter();
+    const key = 'middleName';
+
+    adapter.set(
+      createPersistenceKey(key),
+      JSON.stringify({ value: 'Thomas', exclude: true }),
+    );
+
+    const field = new PersistentExcludableField({
+      name: 'middleName',
+      key,
+      defaultValue: '',
+      excludeByDefault: false,
+      persistenceAdapter: adapter,
+    });
+
+    expect(field.state.value).toBe('Thomas');
+    expect(field.state.exclude).toBe(true);
+  });
+
+  test(`If a custom persistence adapter is provided, the value in the adapter
+  is updated when its value or exclude property is updated, and session
+  storage is not used.`, () => {
+    const adapter = new FakePersistenceAdapter();
+    const key = 'middleName';
+
+    const field = new PersistentExcludableField({
+      name: 'middleName',
+      key,
+      defaultValue: '',
+      excludeByDefault: false,
+      persistenceAdapter: adapter,
+    });
+
+    field.setValue('Thelonious');
+    field.setExclude(true);
+
+    expect(JSON.parse(adapter.get(createPersistenceKey(key))!)).toEqual({
+      value: 'Thelonious',
+      exclude: true,
+    });
+    expect(sessionStorage.getItem(createPersistenceKey(key))).toBeNull();
+  });
 
   test(`If its state has not yet been stored in session storage, its value 
   property is set to the default.`, () => {

@@ -2,7 +2,11 @@ import {
   ExcludableField,
   type ExcludableFieldConstructorParams,
 } from './excludable-field';
-import { createPersistenceKey } from '../../utils';
+import {
+  createPersistenceKey,
+  SessionStoragePersistenceAdapter,
+} from '../../utils';
+import { PersistenceAdapter } from '../../shared';
 
 type PersistentExcludableFieldConstructorParams<
   T extends string,
@@ -10,6 +14,7 @@ type PersistentExcludableFieldConstructorParams<
   V extends boolean,
 > = ExcludableFieldConstructorParams<T, U, V> & {
   key: string;
+  persistenceAdapter?: PersistenceAdapter;
 };
 
 export class PersistentExcludableField<
@@ -20,19 +25,19 @@ export class PersistentExcludableField<
   public constructor(
     params: PersistentExcludableFieldConstructorParams<T, U, V>,
   ) {
+    const adapter =
+      params.persistenceAdapter ?? new SessionStoragePersistenceAdapter();
     let defaultValue = params.defaultValue;
     let excludeByDefault = params.excludeByDefault;
 
     const key = createPersistenceKey(params.key);
 
-    if (typeof window !== 'undefined') {
-      const storedState = sessionStorage.getItem(key);
+    const storedState = adapter.get(key);
 
-      if (storedState !== null) {
-        const parsedState = JSON.parse(storedState);
-        defaultValue = parsedState.value;
-        excludeByDefault = parsedState.exclude;
-      }
+    if (storedState !== null) {
+      const parsedState = JSON.parse(storedState);
+      defaultValue = parsedState.value;
+      excludeByDefault = parsedState.exclude;
     }
 
     super({
@@ -55,7 +60,7 @@ export class PersistentExcludableField<
           exclude,
         });
 
-        sessionStorage.setItem(key, stringifiedState);
+        adapter.set(key, stringifiedState);
       }
     });
   }

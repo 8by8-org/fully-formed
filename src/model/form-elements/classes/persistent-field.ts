@@ -1,5 +1,7 @@
 import { Field, type FieldConstructorParams } from './field';
 import { createPersistenceKey } from '../../utils';
+import { PersistenceAdapter } from '../../shared';
+import { SessionStoragePersistenceAdapter } from '../../utils';
 
 type PersistentFieldConstructorParams<
   T extends string,
@@ -7,6 +9,7 @@ type PersistentFieldConstructorParams<
   V extends boolean,
 > = FieldConstructorParams<T, U, V> & {
   key: string;
+  persistenceAdapter?: PersistenceAdapter;
 };
 
 export class PersistentField<
@@ -15,16 +18,16 @@ export class PersistentField<
   V extends boolean = false,
 > extends Field<T, U, V> {
   public constructor(params: PersistentFieldConstructorParams<T, U, V>) {
+    const adapter =
+      params.persistenceAdapter ?? new SessionStoragePersistenceAdapter();
     let defaultValue = params.defaultValue;
     const key = createPersistenceKey(params.key);
 
-    if (typeof window !== 'undefined') {
-      const storedState = sessionStorage.getItem(key);
+    const storedState = adapter.get(key);
 
-      if (storedState !== null) {
-        const parsedState = JSON.parse(storedState);
-        defaultValue = parsedState.value;
-      }
+    if (storedState !== null) {
+      const parsedState = JSON.parse(storedState);
+      defaultValue = parsedState.value;
     }
 
     super({
@@ -42,7 +45,7 @@ export class PersistentField<
       /* istanbul ignore else -- @preserve */
       if (didPropertyChange('value')) {
         const stringifiedState = JSON.stringify({ value });
-        sessionStorage.setItem(key, stringifiedState);
+        adapter.set(key, stringifiedState);
       }
     });
   }

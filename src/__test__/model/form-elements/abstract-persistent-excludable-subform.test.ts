@@ -5,9 +5,60 @@ import {
   clearAllPersistentFormElements,
   createPersistenceKey,
 } from '../../../model';
+import { FakePersistenceAdapter } from '../../../test-utils';
 
 describe('AbstractPersistentExcludableSubForm', () => {
-  afterEach(clearAllPersistentFormElements);
+  afterEach(() => clearAllPersistentFormElements());
+
+  test(`If a custom persistence adapter is provided, its exclude property is
+  set to the value read from the adapter.`, () => {
+    const adapter = new FakePersistenceAdapter();
+    const key = 'excludedByDefault';
+    const excludeByDefault = true;
+
+    adapter.set(
+      createPersistenceKey(key),
+      JSON.stringify({ exclude: !excludeByDefault }),
+    );
+
+    const Form = FormFactory.createPersistentExcludableSubForm(
+      class FormTemplate extends PersistentExcludableSubFormTemplate {
+        public readonly name = 'excludedByDefault';
+        public readonly key = key;
+        public readonly fields = [];
+        public readonly excludeByDefault = excludeByDefault;
+        public readonly persistenceAdapter = adapter;
+      },
+    );
+
+    const form = new Form();
+    expect(form.state.exclude).toBe(!excludeByDefault);
+  });
+
+  test(`If a custom persistence adapter is provided, the value in the adapter
+  is updated when its exclude property is updated, and session storage is not
+  used.`, () => {
+    const adapter = new FakePersistenceAdapter();
+    const key = 'excludedByDefault';
+
+    const Form = FormFactory.createPersistentExcludableSubForm(
+      class FormTemplate extends PersistentExcludableSubFormTemplate {
+        public readonly name = 'excludedByDefault';
+        public readonly key = key;
+        public readonly fields = [];
+        public readonly excludeByDefault = false;
+        public readonly persistenceAdapter = adapter;
+      },
+    );
+
+    const form = new Form();
+    form.setExclude(true);
+
+    expect(JSON.parse(adapter.get(createPersistenceKey(key))!).exclude).toBe(
+      true,
+    );
+    expect(sessionStorage.getItem(createPersistenceKey(key))).toBeNull();
+  });
 
   test(`If its state has not yet been stored in session storage, its exclude 
   property becomes exclude by default.`, () => {

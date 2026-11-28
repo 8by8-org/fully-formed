@@ -5,9 +5,88 @@ import {
   PersistentControlledExcludableField,
   ExcludableField,
 } from '../../../model';
+import { FakePersistenceAdapter } from '../../../test-utils';
 
 describe('PersistentControlledExcludableField', () => {
-  afterEach(clearAllPersistentFormElements);
+  afterEach(() => clearAllPersistentFormElements());
+
+  test(`If a custom persistence adapter is provided, its value and exclude
+  properties are set to the values read from the adapter.`, () => {
+    const adapter = new FakePersistenceAdapter();
+    const key = 'middleInitial';
+
+    adapter.set(
+      createPersistenceKey(key),
+      JSON.stringify({ value: 'W', exclude: true }),
+    );
+
+    const middleName = new ExcludableField({
+      name: 'middleName',
+      defaultValue: 'Sally',
+    });
+
+    const middleInitial = new PersistentControlledExcludableField({
+      name: 'middleInitial',
+      key,
+      controller: middleName,
+      persistenceAdapter: adapter,
+      initFn: (controllerState): { value: string; exclude: boolean } => {
+        return {
+          value: controllerState.value ? controllerState.value[0] : '',
+          exclude: controllerState.exclude,
+        };
+      },
+      controlFn: (controllerState): { value: string; exclude: boolean } => {
+        return {
+          value: controllerState.value ? controllerState.value[0] : '',
+          exclude: controllerState.exclude,
+        };
+      },
+    });
+
+    expect(middleInitial.state.value).toBe('W');
+    expect(middleInitial.state.exclude).toBe(true);
+  });
+
+  test(`If a custom persistence adapter is provided, the value in the adapter
+  is updated when the state of its controller changes, and session storage is
+  not used.`, () => {
+    const adapter = new FakePersistenceAdapter();
+    const key = 'middleInitial';
+
+    const middleName = new ExcludableField({
+      name: 'middleName',
+      defaultValue: 'Sally',
+    });
+
+    new PersistentControlledExcludableField({
+      name: 'middleInitial',
+      key,
+      controller: middleName,
+      persistenceAdapter: adapter,
+      initFn: (controllerState): { value: string; exclude: boolean } => {
+        return {
+          value: controllerState.value ? controllerState.value[0] : '',
+          exclude: controllerState.exclude,
+        };
+      },
+      controlFn: (controllerState): { value: string; exclude: boolean } => {
+        return {
+          value: controllerState.value ? controllerState.value[0] : '',
+          exclude: controllerState.exclude,
+        };
+      },
+    });
+
+    middleName.setValue('Nadia');
+    middleName.setExclude(true);
+
+    expect(JSON.parse(adapter.get(createPersistenceKey(key))!)).toEqual({
+      value: 'N',
+      exclude: true,
+    });
+    expect(sessionStorage.getItem(createPersistenceKey(key))).toBeNull();
+  });
 
   test(`If its state has not yet been stored in session storage, its value 
   property is set to the result of the initFn.`, () => {
