@@ -570,7 +570,7 @@ You'll notice that in this example, we've made use of the template's constructor
 
 ### Creating Persistent Fields
 
-Each of the field types now has a corresponding persistent version which uses session storage to persist the value of the field. For longer forms, this can help improve UX should the user refresh or otherwise navigate away from the page (within the same tab). `AbstractExcludableSubForm` also has a persistent variety, created with the `createPersistentExcludableSubForm` method of the `FormFactory` class and a `PersistentExcludableSubFormTemplate`.
+Each of the field types now has a corresponding persistent version which, by default, uses session storage to persist the value of the field (see [Custom Persistence Adapters](#custom-persistence-adapters) to store values elsewhere). For longer forms, this can help improve UX should the user refresh or otherwise navigate away from the page (within the same tab). `AbstractExcludableSubForm` also has a persistent variety, created with the `createPersistentExcludableSubForm` method of the `FormFactory` class and a `PersistentExcludableSubFormTemplate`.
 
 Persistent fields accept the same options (save for the required `key` option) as their non-persistent counterparts and expose the same external interfaces, making them drop-in-replacements for their non-persistent counterparts within your application. Persistent fields require a `key`, which should be unique within your application. This key is used to persist the field's value (and `exclude` property for excludable fields) to session storage.
 
@@ -588,9 +588,65 @@ const myPersistentField = new PersistentField({
 
 The `defaultValue` option is used when no value has yet been stored in session storage and when the `reset()` method of the field is called.
 
+### Custom Persistence Adapters
+
+By default, persistent form elements read from and write to session storage. If you would like to store values somewhere else (for example, local storage, or a storage mechanism in a non-browser environment), you can pass a `persistenceAdapter` to any persistent field. A persistence adapter is any object that implements the `PersistenceAdapter` interface:
+
+```
+interface PersistenceAdapter {
+  get(key: string): string | null;
+  set(key: string, value: string): void;
+  remove(key: string): void;
+  keys(): string[];
+}
+```
+
+Here is an example of an adapter that uses local storage:
+
+```
+import { PersistentField, type PersistenceAdapter } from 'fully-formed';
+
+class LocalStoragePersistenceAdapter implements PersistenceAdapter {
+  get(key: string): string | null {
+    return localStorage.getItem(key);
+  }
+  set(key: string, value: string): void {
+    localStorage.setItem(key, value);
+  }
+  remove(key: string): void {
+    localStorage.removeItem(key);
+  }
+  keys(): string[] {
+    return Object.keys(localStorage);
+  }
+}
+
+const myPersistentField = new PersistentField({
+  name: 'myPersistentField',
+  key: 'myForm.myPersistentField',
+  defaultValue: '',
+  persistenceAdapter: new LocalStoragePersistenceAdapter(),
+});
+```
+
+For persistent excludable sub-forms, set the `persistenceAdapter` property on the template:
+
+```
+class MyTemplate extends PersistentExcludableSubFormTemplate {
+  public readonly name = 'mySubForm';
+  public readonly key = 'myForm.mySubForm';
+  public readonly fields = [];
+  public readonly persistenceAdapter = new LocalStoragePersistenceAdapter();
+}
+```
+
+If no adapter is provided, the default `SessionStoragePersistenceAdapter` (also exported by the library) is used. Please note that adapters are currently synchronous, so storage mechanisms with asynchronous APIs cannot be used directly.
+
 ### Cleaning Up
 
 It is advisable to clean up persistent fields in certain situations, such as when a user logs out. This library provides two utility functions that can be used for this purpose: `clearAllPersistentFormElements` and `clearPersistentFormElementsByKey`. The first clears all persistent form element data from session storage (without modifying other data stored in session storage). The second accepts an array of keys and clears those specific fields.
+
+Both functions accept an optional persistence adapter as their last argument, which should be the same adapter that was passed to the persistent form elements you wish to clear. If none is provided, session storage is used.
 
 ### With Next.js
 
